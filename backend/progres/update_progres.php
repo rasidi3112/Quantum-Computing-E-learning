@@ -13,6 +13,13 @@ $stmt->execute();
 $result = $stmt->get_result()->fetch_assoc();
 
 if ($result) {
+    // Membuka ulang pelajaran yang sudah selesai tidak boleh menurunkan statusnya.
+    // Untuk mengulang dari awal, gunakan reset_progres.php.
+    if ($result["status"] === "selesai" && $status === "sedang_dipelajari") {
+        echo json_encode(["status" => "sukses", "pesan" => "Pelajaran sudah selesai"]);
+        exit;
+    }
+
     $sql_update = "UPDATE progres SET status = ?, diperbarui_pada = NOW() WHERE id = ?";
     $stmt2 = $koneksi->prepare($sql_update);
     $stmt2->bind_param("si", $status, $result["id"]);
