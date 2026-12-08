@@ -9,7 +9,8 @@ CREATE TABLE IF NOT EXISTS pengguna (
     nama VARCHAR(100) NOT NULL,
     email VARCHAR(100) UNIQUE NOT NULL,
     kata_sandi VARCHAR(255) NOT NULL,
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    foto VARCHAR(255) DEFAULT NULL,
+    dibuat_pada TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
 -- Tabel Kursus
@@ -17,7 +18,26 @@ CREATE TABLE IF NOT EXISTS kursus (
     id INT AUTO_INCREMENT PRIMARY KEY,
     judul VARCHAR(200) NOT NULL,
     deskripsi TEXT,
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    tingkat VARCHAR(20) NOT NULL DEFAULT 'Pemula',
+    durasi_estimasi INT DEFAULT NULL,
+    gambar_thumbnail VARCHAR(500) DEFAULT NULL,
+    warna_tema VARCHAR(20) DEFAULT '#667eea',
+    dibuat_pada TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+-- Tabel Kategori
+CREATE TABLE IF NOT EXISTS kategori (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    nama_kategori VARCHAR(100) NOT NULL
+);
+
+-- Relasi Kursus dan Kategori (many-to-many)
+CREATE TABLE IF NOT EXISTS kursus_kategori (
+    id_kursus INT NOT NULL,
+    id_kategori INT NOT NULL,
+    PRIMARY KEY (id_kursus, id_kategori),
+    FOREIGN KEY (id_kursus) REFERENCES kursus(id) ON DELETE CASCADE,
+    FOREIGN KEY (id_kategori) REFERENCES kategori(id) ON DELETE CASCADE
 );
 
 -- Tabel Pelajaran
@@ -27,7 +47,7 @@ CREATE TABLE IF NOT EXISTS pelajaran (
     judul VARCHAR(200) NOT NULL,
     konten_teks TEXT,
     urutan INT DEFAULT 0,
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    dibuat_pada TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (id_kursus) REFERENCES kursus(id) ON DELETE CASCADE
 );
 
@@ -46,8 +66,8 @@ CREATE TABLE IF NOT EXISTS progres (
     id INT AUTO_INCREMENT PRIMARY KEY,
     id_pendaftaran INT NOT NULL,
     id_pelajaran INT NOT NULL,
-    status ENUM('belum_dimulai', 'sedang_dipelajari', 'selesai') DEFAULT 'belum_dimulai',
-    tanggal_update TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    status ENUM('belum_mulai', 'sedang_dipelajari', 'selesai') DEFAULT 'belum_mulai',
+    diperbarui_pada TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     FOREIGN KEY (id_pendaftaran) REFERENCES pendaftaran(id) ON DELETE CASCADE,
     FOREIGN KEY (id_pelajaran) REFERENCES pelajaran(id) ON DELETE CASCADE
 );
@@ -59,15 +79,15 @@ CREATE TABLE IF NOT EXISTS ulasan (
     id_kursus INT NOT NULL,
     rating INT CHECK (rating BETWEEN 1 AND 5),
     komentar TEXT,
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    dibuat_pada TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (id_pengguna) REFERENCES pengguna(id) ON DELETE CASCADE,
     FOREIGN KEY (id_kursus) REFERENCES kursus(id) ON DELETE CASCADE
 );
 
 -- Insert data contoh kursus
-INSERT INTO kursus (judul, deskripsi) VALUES
-('Pengenalan Quantum Computing', 'Pelajari dasar-dasar quantum computing dari awal'),
-('Quantum Gates dan Circuits', 'Memahami berbagai quantum gates dan cara membuat quantum circuits');
+INSERT INTO kursus (judul, deskripsi, tingkat, gambar_thumbnail) VALUES
+('Pengenalan Quantum Computing', 'Pelajari dasar-dasar quantum computing dari awal', 'Pemula', 'assets/images/pengnalan_qc.png'),
+('Quantum Gates dan Circuits', 'Memahami berbagai quantum gates dan cara membuat quantum circuits', 'Menengah', 'assets/images/gates_circuit.png');
 
 -- Insert data contoh pelajaran
 INSERT INTO pelajaran (id_kursus, judul, konten_teks, urutan) VALUES
