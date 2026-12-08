@@ -418,7 +418,7 @@ Quantum computers menawarkan potential advantages:
 • Heuristic approaches (QAOA, VQE) yang may outperform classical heuristics
 
 QUBO FORMULATION:
-Quantum Unconstrained Binary Optimization adalah framework untuk encoding optimization problems:
+Quadratic Unconstrained Binary Optimization adalah framework untuk encoding optimization problems:
 
 minimize: x^T Q x + c^T x
 
