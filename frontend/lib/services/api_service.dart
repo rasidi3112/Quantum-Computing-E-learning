@@ -1,10 +1,25 @@
 import 'dart:convert';
 import 'dart:io';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:http/http.dart' as http;
 
+// Kegagalan memuat data, agar layar bisa membedakannya dari data kosong
+class ApiException implements Exception {
+  final String pesan;
+  const ApiException(this.pesan);
+
+  @override
+  String toString() => pesan;
+}
+
 class ApiService {
+  // Alamat server bisa diganti tanpa mengubah kode:
+  // flutter run --dart-define=API_BASE_URL=http://192.168.1.5/elearning_qc_api/backend
+  static const String _baseUrlKustom = String.fromEnvironment('API_BASE_URL');
+
   static String get baseUrl {
-    if (Platform.isAndroid) {
+    if (_baseUrlKustom.isNotEmpty) return _baseUrlKustom;
+    if (!kIsWeb && Platform.isAndroid) {
       return 'http://10.0.2.2/elearning_qc_api/backend';
     } else {
       return 'http://127.0.0.1/elearning_qc_api/backend';
@@ -27,6 +42,53 @@ class ApiService {
           : {"status": "gagal", "pesan": "Format response tidak valid"};
     }
   }
+
+  static const Duration _batasWaktu = Duration(seconds: 30);
+
+  static Future<Map<String, dynamic>> _post(
+      String path, Map<String, String> body) async {
+    try {
+      final response = await http
+          .post(Uri.parse('$baseUrl/$path'), body: body)
+          .timeout(_batasWaktu);
+      return _safeJsonDecode(response.body) as Map<String, dynamic>;
+    } catch (e) {
+      print('POST $path ERROR: $e');
+      return {"status": "gagal", "pesan": "Gagal terhubung ke server"};
+    }
+  }
+
+  static Future<dynamic> _get(String path, Map<String, String> query) async {
+    try {
+      final uri = Uri.parse('$baseUrl/$path').replace(queryParameters: query);
+      final response = await http.get(uri).timeout(_batasWaktu);
+      return jsonDecode(response.body);
+    } catch (e) {
+      print('GET $path ERROR: $e');
+      throw const ApiException('Gagal terhubung ke server');
+    }
+  }
+
+  // Untuk endpoint yang membungkus hasilnya dalam {status, pesan, data}
+  static Future<Map<String, dynamic>?> _getData(
+      String path, Map<String, String> query) async {
+    final hasil = await _get(path, query);
+    if (hasil is Map<String, dynamic> && hasil['status'] == 'sukses') {
+      return hasil['data'] as Map<String, dynamic>?;
+    }
+    throw ApiException(_pesanGagal(hasil));
+  }
+
+  static Future<List<Map<String, dynamic>>> _getDaftar(
+      String path, Map<String, String> query) async {
+    final hasil = await _get(path, query);
+    if (hasil is List) return hasil.cast<Map<String, dynamic>>();
+    throw ApiException(_pesanGagal(hasil));
+  }
+
+  static String _pesanGagal(dynamic hasil) =>
+      (hasil is Map ? hasil['pesan']?.toString() : null) ??
+      'Gagal memuat data';
 
   static Future<Map<String, dynamic>> login(
       String email, String password) async {
@@ -596,5 +658,27 @@ class ApiService {
       print('HAPUS ULASAN ERROR: $e');
       return {"status": "gagal", "pesan": "Gagal terhubung ke server: $e"};
     }
+  }
+
+  // Bernilai null jika kursus belum memiliki quiz
+  static Future<Map<String, dynamic>?> getQuiz(int idKursus, int idPengguna) {
+    return _getData('quiz/get_quiz.php', {
+      'id_kursus': '$idKursus',
+      'id_pengguna': '$idPengguna',
+    });
+  }
+
+  static Future<Map<String, dynamic>> submitQuiz(
+      int idQuiz, int idPengguna, Map<int, String> jawaban) {
+    return _post('quiz/submit_quiz.php', {
+      'id_quiz': '$idQuiz',
+      'id_pengguna': '$idPengguna',
+      'jawaban': jsonEncode(jawaban.map((id, opsi) => MapEntry('$id', opsi))),
+    });
+  }
+
+  static Future<List<Map<String, dynamic>>> getRiwayatQuiz(int idPengguna) {
+    return _getDaftar(
+        'quiz/get_riwayat.php', {'id_pengguna': '$idPengguna'});
   }
 }
