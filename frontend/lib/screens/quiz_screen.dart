@@ -102,8 +102,8 @@ class _QuizScreenState extends State<QuizScreen> {
           ),
           TextButton(
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('Keluar',
-                style: TextStyle(color: AppColors.danger)),
+            child:
+                const Text('Keluar', style: TextStyle(color: AppColors.danger)),
           ),
         ],
       ),
@@ -166,8 +166,7 @@ class _QuizScreenState extends State<QuizScreen> {
               const SizedBox(height: 8),
               Text(
                 _quiz['deskripsi'] ?? '',
-                style:
-                    const TextStyle(color: AppColors.textMuted, height: 1.5),
+                style: const TextStyle(color: AppColors.textMuted, height: 1.5),
               ),
               const Divider(height: 32),
               _buildInfo('Jumlah soal', '${_soal.length}'),
@@ -259,8 +258,7 @@ class _QuizScreenState extends State<QuizScreen> {
             children: [
               if (_indeks > 0) ...[
                 OutlinedButton(
-                  onPressed:
-                      _mengirim ? null : () => setState(() => _indeks--),
+                  onPressed: _mengirim ? null : () => setState(() => _indeks--),
                   style: OutlinedButton.styleFrom(
                     foregroundColor: AppColors.primary,
                     minimumSize: const Size(0, 52),

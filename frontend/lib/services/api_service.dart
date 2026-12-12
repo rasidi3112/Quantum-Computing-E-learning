@@ -87,8 +87,7 @@ class ApiService {
   }
 
   static String _pesanGagal(dynamic hasil) =>
-      (hasil is Map ? hasil['pesan']?.toString() : null) ??
-      'Gagal memuat data';
+      (hasil is Map ? hasil['pesan']?.toString() : null) ?? 'Gagal memuat data';
 
   static Future<Map<String, dynamic>> login(
       String email, String password) async {
@@ -678,7 +677,6 @@ class ApiService {
   }
 
   static Future<List<Map<String, dynamic>>> getRiwayatQuiz(int idPengguna) {
-    return _getDaftar(
-        'quiz/get_riwayat.php', {'id_pengguna': '$idPengguna'});
+    return _getDaftar('quiz/get_riwayat.php', {'id_pengguna': '$idPengguna'});
   }
 }
