@@ -679,4 +679,30 @@ class ApiService {
   static Future<List<Map<String, dynamic>>> getRiwayatQuiz(int idPengguna) {
     return _getDaftar('quiz/get_riwayat.php', {'id_pengguna': '$idPengguna'});
   }
+
+  // Berisi 'syarat' dan 'sertifikat' (null jika belum diterbitkan)
+  static Future<Map<String, dynamic>?> getStatusSertifikat(
+      int idKursus, int idPengguna) {
+    return _getData('sertifikat/cek_sertifikat.php', {
+      'id_kursus': '$idKursus',
+      'id_pengguna': '$idPengguna',
+    });
+  }
+
+  static Future<Map<String, dynamic>> klaimSertifikat(
+      int idKursus, int idPengguna) {
+    return _post('sertifikat/klaim_sertifikat.php', {
+      'id_kursus': '$idKursus',
+      'id_pengguna': '$idPengguna',
+    });
+  }
+
+  static Future<List<Map<String, dynamic>>> getSertifikat(int idPengguna) {
+    return _getDaftar(
+        'sertifikat/get_sertifikat.php', {'id_pengguna': '$idPengguna'});
+  }
+
+  static Future<Map<String, dynamic>?> verifikasiSertifikat(String kode) {
+    return _getData('sertifikat/verifikasi.php', {'kode': kode});
+  }
 }
