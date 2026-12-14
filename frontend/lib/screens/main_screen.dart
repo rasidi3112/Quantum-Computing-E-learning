@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'home_screen.dart';
 import 'my_courses_screen.dart';
 import 'profile_screen.dart';
+import 'simulator_screen.dart';
 
 class MainScreen extends StatefulWidget {
   final Map<String, dynamic> userData;
@@ -28,6 +29,7 @@ class _MainScreenState extends State<MainScreen> {
         children: [
           HomeScreenContent(userData: widget.userData),
           MyCoursesScreen(key: _myCoursesKey, userData: widget.userData),
+          const SimulatorScreen(),
           ProfileScreen(key: _profileKey, userData: widget.userData),
         ],
       ),
@@ -55,7 +57,7 @@ class _MainScreenState extends State<MainScreen> {
               if (index == 1) {
                 // "Kursus Saya" tab - refresh pendaftaran
                 _myCoursesKey.currentState?.refreshData();
-              } else if (index == 2) {
+              } else if (index == 3) {
                 // "Profil" tab - refresh stats
                 _profileKey.currentState?.refreshStats();
               }
@@ -75,6 +77,11 @@ class _MainScreenState extends State<MainScreen> {
                 icon: Icon(Icons.school_outlined),
                 activeIcon: Icon(Icons.school),
                 label: 'Kursus Saya',
+              ),
+              BottomNavigationBarItem(
+                icon: Icon(Icons.science_outlined),
+                activeIcon: Icon(Icons.science),
+                label: 'Simulator',
               ),
               BottomNavigationBarItem(
                 icon: Icon(Icons.person_outline),
