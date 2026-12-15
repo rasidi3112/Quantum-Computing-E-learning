@@ -12,6 +12,8 @@ dependencies:
   flutter_math_fork: ^0.7.4
   http: ^0.13.6
   image_picker: ^1.2.1
+  pdf: ^3.11.3
+  printing: ^5.14.3
 
 dev_dependencies:
   flutter_test:
