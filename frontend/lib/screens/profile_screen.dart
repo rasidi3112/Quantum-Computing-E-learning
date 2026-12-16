@@ -5,6 +5,8 @@ import 'package:image_picker/image_picker.dart';
 import '../services/api_service.dart';
 import 'admin/admin_dashboard_screen.dart';
 import '../widgets/custom_notification.dart';
+import '../widgets/state_view.dart';
+import 'my_certificates_screen.dart';
 
 class ProfileScreen extends StatefulWidget {
   final Map<String, dynamic> userData;
@@ -222,6 +224,10 @@ class ProfileScreenState extends State<ProfileScreen> {
         ],
       ),
     );
+  }
+
+  void _buka(Widget layar) {
+    Navigator.push(context, MaterialPageRoute(builder: (context) => layar));
   }
 
   void _logout() {
@@ -574,6 +580,13 @@ class ProfileScreenState extends State<ProfileScreen> {
                         ),
                         _buildDivider(),
                       ],
+                      _buildMenuItem(
+                        Icons.workspace_premium_outlined,
+                        'Sertifikat Saya',
+                        () => _buka(MyCertificatesScreen(
+                            idPengguna: parseId(widget.userData['id']))),
+                      ),
+                      _buildDivider(),
                       _buildMenuItem(
                           Icons.settings_outlined, 'Pengaturan', () {}),
                       _buildDivider(),
