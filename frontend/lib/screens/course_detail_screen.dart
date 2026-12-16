@@ -1,7 +1,11 @@
 import 'package:flutter/material.dart';
 import '../services/api_service.dart';
+import '../theme/app_colors.dart';
 import '../widgets/custom_notification.dart';
+import '../widgets/state_view.dart';
+import 'certificate_screen.dart';
 import 'lesson_screen.dart';
+import 'quiz_screen.dart';
 
 class CourseDetailScreen extends StatefulWidget {
   final Map<String, dynamic> kursus;
@@ -23,6 +27,13 @@ class _CourseDetailScreenState extends State<CourseDetailScreen>
   bool enrollmentLoading = false;
   int selectedRating = 5;
   int idPendaftaran = 0;
+
+  // Syarat dan status sertifikat; null jika belum terdaftar atau gagal dimuat
+  Map<String, dynamic>? statusSertifikat;
+
+  int get _idKursus => parseId(widget.kursus['id']);
+  int get _idPengguna =>
+      parseId((widget.userData as Map<String, dynamic>?)?['id']);
 
   @override
   void initState() {
@@ -61,6 +72,7 @@ class _CourseDetailScreenState extends State<CourseDetailScreen>
                 int.tryParse(statusData['data']['id'].toString()) ?? 0;
             // Load progress for this enrollment
             _loadProgres();
+            _loadStatusSertifikat();
           }
 
           loading = false;
@@ -90,6 +102,22 @@ class _CourseDetailScreenState extends State<CourseDetailScreen>
     } catch (e) {
       // Ignore error, progress will just show as not started
     }
+  }
+
+  void _loadStatusSertifikat() async {
+    try {
+      final data = await ApiService.getStatusSertifikat(_idKursus, _idPengguna);
+      if (mounted) setState(() => statusSertifikat = data);
+    } on ApiException {
+      // Bagian evaluasi disembunyikan sampai datanya tersedia
+    }
+  }
+
+  Future<void> _buka(Widget layar) async {
+    await Navigator.push(
+        context, MaterialPageRoute(builder: (context) => layar));
+    _loadProgres();
+    _loadStatusSertifikat();
   }
 
   void _loadUlasan() async {
@@ -780,21 +808,12 @@ class _CourseDetailScreenState extends State<CourseDetailScreen>
                   child: InkWell(
                     borderRadius: BorderRadius.circular(16),
                     onTap: !isLocked
-                        ? () async {
-                            await Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                builder: (context) => LessonScreen(
-                                  pelajaran: p,
-                                  kursus: widget.kursus,
-                                  userData: widget.userData,
-                                  idPendaftaran: idPendaftaran,
-                                ),
-                              ),
-                            );
-                            // Refresh progress after returning from lesson
-                            _loadProgres();
-                          }
+                        ? () => _buka(LessonScreen(
+                              pelajaran: p,
+                              kursus: widget.kursus,
+                              userData: widget.userData,
+                              idPendaftaran: idPendaftaran,
+                            ))
                         : () {
                             CustomNotification.show(
                               context,
@@ -921,7 +940,87 @@ class _CourseDetailScreenState extends State<CourseDetailScreen>
               ),
             );
           }).toList(),
+
+        if (isEnrolled && pelajaran.isNotEmpty && statusSertifikat != null)
+          _buildEvaluasi(statusSertifikat!),
       ],
+    );
+  }
+
+  Widget _buildEvaluasi(Map<String, dynamic> status) {
+    final syarat = status['syarat'] as Map<String, dynamic>;
+    final skor = syarat['skor_quiz'];
+    final lulus = syarat['quiz_lulus'] == true;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const SizedBox(height: 12),
+        const Text(
+          'Evaluasi',
+          style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+        ),
+        const SizedBox(height: 12),
+        if (syarat['ada_quiz'] == true)
+          _buildItemEvaluasi(
+            icon: Icons.quiz_rounded,
+            judul: 'Quiz',
+            keterangan: skor == null
+                ? 'Uji pemahaman Anda, nilai lulus ${syarat['nilai_lulus']}'
+                : 'Skor terbaik $skor, ${lulus ? 'lulus' : 'belum lulus'}',
+            selesai: lulus,
+            layar: QuizScreen(kursus: widget.kursus, idPengguna: _idPengguna),
+          ),
+        _buildItemEvaluasi(
+          icon: Icons.workspace_premium_rounded,
+          judul: 'Sertifikat',
+          keterangan: status['sertifikat'] != null
+              ? 'Sudah diterbitkan'
+              : syarat['layak'] == true
+                  ? 'Siap diterbitkan'
+                  : 'Lihat syarat yang perlu dipenuhi',
+          selesai: status['sertifikat'] != null,
+          layar:
+              CertificateScreen(idKursus: _idKursus, idPengguna: _idPengguna),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildItemEvaluasi({
+    required IconData icon,
+    required String judul,
+    required String keterangan,
+    required bool selesai,
+    required Widget layar,
+  }) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Material(
+        color: Colors.white,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+          side: BorderSide(
+              color: selesai
+                  ? Colors.green.withOpacity(0.3)
+                  : _primaryColor.withOpacity(0.2)),
+        ),
+        child: ListTile(
+          contentPadding:
+              const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+          shape:
+              RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          leading: Icon(icon, color: _primaryColor, size: 28),
+          title:
+              Text(judul, style: const TextStyle(fontWeight: FontWeight.w600)),
+          subtitle: Text(keterangan),
+          trailing: Icon(
+            selesai ? Icons.check_circle_rounded : Icons.chevron_right_rounded,
+            color: selesai ? AppColors.success : Colors.grey[400],
+          ),
+          onTap: () => _buka(layar),
+        ),
+      ),
     );
   }
 
