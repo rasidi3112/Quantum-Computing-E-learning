@@ -31,7 +31,10 @@ void main() {
     }
   });
 
-  testWidgets('nama panjang tidak membuat pratinjau meluap', (tester) async {
+  testWidgets('nama panjang dan huruf besar tidak membuat pratinjau meluap',
+      (tester) async {
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
     await tester.pumpWidget(const MaterialApp(
       home: Center(
         child: SizedBox(
