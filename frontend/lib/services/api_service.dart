@@ -2,6 +2,8 @@ import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:http/http.dart' as http;
+import 'local_store.dart';
+import 'offline_service.dart';
 
 // Kegagalan memuat data, agar layar bisa membedakannya dari data kosong
 class ApiException implements Exception {
@@ -89,6 +91,31 @@ class ApiService {
   static String _pesanGagal(dynamic hasil) =>
       (hasil is Map ? hasil['pesan']?.toString() : null) ?? 'Gagal memuat data';
 
+  /// Muat dari server dan simpan salinannya. Saat koneksi gagal, kembalikan
+  /// salinan terakhir, atau null jika belum ada.
+  static Future<dynamic> _getDenganSalinan(
+      String path, Map<String, String> query, String kunci,
+      {bool Function(dynamic)? layakDisimpan}) async {
+    try {
+      final hasil = await _get(path, query);
+      OfflineService.sedangOffline.value = false;
+      if (layakDisimpan == null || layakDisimpan(hasil)) {
+        await LocalStore.simpan(kunci, hasil);
+      }
+      return hasil;
+    } on ApiException {
+      OfflineService.sedangOffline.value = true;
+      return LocalStore.baca(kunci);
+    }
+  }
+
+  // Server mengirim daftar kosong saat databasenya bermasalah, jadi daftar
+  // kosong tidak boleh menimpa salinan yang masih berisi
+  static bool _berisi(dynamic hasil) => hasil is List && hasil.isNotEmpty;
+
+  static List<dynamic> _sebagaiDaftar(dynamic hasil) =>
+      hasil is List ? hasil : [];
+
   static Future<Map<String, dynamic>> login(
       String email, String password) async {
     try {
@@ -123,15 +150,9 @@ class ApiService {
   }
 
   static Future<List<dynamic>> getKategori() async {
-    try {
-      final uri = Uri.parse('$baseUrl/kategori/get_kategori.php');
-      final response = await http.get(uri).timeout(const Duration(seconds: 30));
-      print('DEBUG KATEGORI: ${response.body}');
-      return _safeJsonDecode(response.body, isList: true) as List<dynamic>;
-    } catch (e) {
-      print('GET KATEGORI ERROR: $e');
-      return [];
-    }
+    return _sebagaiDaftar(await _getDenganSalinan(
+        'kategori/get_kategori.php', {}, 'kategori',
+        layakDisimpan: _berisi));
   }
 
   static Future<Map<String, dynamic>> tambahKategori(String nama) async {
@@ -179,15 +200,9 @@ class ApiService {
   }
 
   static Future<List<dynamic>> getKursus() async {
-    try {
-      final uri = Uri.parse('$baseUrl/kursus/get_kursus.php');
-      final response = await http.get(uri).timeout(const Duration(seconds: 30));
-      print('DEBUG KURSUS RAW RESPONSE: ${response.body}');
-      return _safeJsonDecode(response.body, isList: true) as List<dynamic>;
-    } catch (e) {
-      print('GET KURSUS ERROR: $e');
-      return [];
-    }
+    return _sebagaiDaftar(await _getDenganSalinan(
+        'kursus/get_kursus.php', {}, 'kursus',
+        layakDisimpan: _berisi));
   }
 
   static Future<Map<String, dynamic>> getDetailKursus(int id) async {
@@ -332,14 +347,14 @@ class ApiService {
 
   static Future<List<dynamic>> getPelajaran(int idKursus) async {
     try {
-      final uri =
-          Uri.parse('$baseUrl/pelajaran/get_pelajaran.php?id_kursus=$idKursus');
-      final response = await http.get(uri).timeout(const Duration(seconds: 30));
-      print('DEBUG PELAJARAN: ${response.body}');
-      return _safeJsonDecode(response.body, isList: true) as List<dynamic>;
-    } catch (e) {
-      print('GET PELAJARAN ERROR: $e');
-      return [];
+      final hasil = _sebagaiDaftar(await _get(
+          'pelajaran/get_pelajaran.php', {'id_kursus': '$idKursus'}));
+      OfflineService.sedangOffline.value = false;
+      await OfflineService.perbaruiPelajaran(idKursus, hasil);
+      return hasil;
+    } on ApiException {
+      OfflineService.sedangOffline.value = true;
+      return OfflineService.bacaPelajaran(idKursus);
     }
   }
 
@@ -432,43 +447,31 @@ class ApiService {
 
   static Future<Map<String, dynamic>> cekStatusPendaftaran(
       int idPengguna, int idKursus) async {
-    try {
-      final uri = Uri.parse(
-          '$baseUrl/pendaftaran/cek_status.php?id_pengguna=$idPengguna&id_kursus=$idKursus');
-      final response = await http.get(uri).timeout(const Duration(seconds: 30));
-      print('DEBUG STATUS PENDAFTARAN: ${response.body}');
-      return _safeJsonDecode(response.body) as Map<String, dynamic>;
-    } catch (e) {
-      print('CEK STATUS PENDAFTARAN ERROR: $e');
-      return {"status": "gagal", "pesan": "Gagal terhubung ke server: $e"};
-    }
+    final hasil = await _getDenganSalinan(
+      'pendaftaran/cek_status.php',
+      {'id_pengguna': '$idPengguna', 'id_kursus': '$idKursus'},
+      'status_${idPengguna}_$idKursus',
+    );
+    return hasil is Map<String, dynamic>
+        ? hasil
+        : {"status": "gagal", "pesan": "Gagal terhubung ke server"};
   }
 
   static Future<List<dynamic>> getPendaftaran(int idPengguna) async {
-    try {
-      final uri = Uri.parse(
-          '$baseUrl/pendaftaran/get_pendaftaran.php?id_pengguna=$idPengguna');
-      final response = await http.get(uri).timeout(const Duration(seconds: 30));
-      print('DEBUG GET PENDAFTARAN: ${response.body}');
-      return _safeJsonDecode(response.body, isList: true) as List<dynamic>;
-    } catch (e) {
-      print('GET PENDAFTARAN ERROR: $e');
-      return [];
-    }
+    return _sebagaiDaftar(await _getDenganSalinan(
+        'pendaftaran/get_pendaftaran.php',
+        {'id_pengguna': '$idPengguna'},
+        'pendaftaran_$idPengguna'));
   }
 
   static Future<Map<String, dynamic>> batalDaftar(int idPendaftaran) async {
-    try {
-      final uri = Uri.parse('$baseUrl/pendaftaran/batal_daftar.php');
-      final response = await http.post(uri, body: {
-        'id': idPendaftaran.toString(),
-      }).timeout(const Duration(seconds: 30));
-      print('DEBUG BATAL DAFTAR: ${response.body}');
-      return _safeJsonDecode(response.body) as Map<String, dynamic>;
-    } catch (e) {
-      print('BATAL DAFTAR ERROR: $e');
-      return {"status": "gagal", "pesan": "Gagal terhubung ke server: $e"};
+    final respons =
+        await _post('pendaftaran/batal_daftar.php', {'id': '$idPendaftaran'});
+    if (respons['status'] == 'sukses') {
+      await OfflineService.hapusDariAntrean(
+          (p) => p['id_pendaftaran'] == idPendaftaran);
     }
+    return respons;
   }
 
   static Future<Map<String, dynamic>> updateProfil(
@@ -539,34 +542,46 @@ class ApiService {
     }
   }
 
+  /// Kirim progres ke server. Tanpa koneksi, progres disimpan di perangkat dan
+  /// dikirim lewat [kirimAntreanProgres].
   static Future<Map<String, dynamic>> updateProgres(
       int idPendaftaran, int idPelajaran, String status) async {
-    try {
-      final uri = Uri.parse('$baseUrl/progres/update_progres.php');
-      final response = await http.post(uri, body: {
-        'id_pendaftaran': idPendaftaran.toString(),
-        'id_pelajaran': idPelajaran.toString(),
-        'status': status,
-      }).timeout(const Duration(seconds: 30));
-      print('DEBUG UPDATE PROGRES: ${response.body}');
-      return _safeJsonDecode(response.body) as Map<String, dynamic>;
-    } catch (e) {
-      print('UPDATE PROGRES ERROR: $e');
-      return {"status": "gagal", "pesan": "Gagal terhubung ke server: $e"};
+    if (await _kirimProgres(idPendaftaran, idPelajaran, status)) {
+      return {"status": "sukses", "pesan": "Progres diperbarui"};
+    }
+    await OfflineService.antrekanProgres(idPendaftaran, idPelajaran, status);
+    return {"status": "sukses", "pesan": "Progres disimpan di perangkat"};
+  }
+
+  static Future<bool> _kirimProgres(
+      int idPendaftaran, int idPelajaran, String status) async {
+    final respons = await _post('progres/update_progres.php', {
+      'id_pendaftaran': '$idPendaftaran',
+      'id_pelajaran': '$idPelajaran',
+      'status': status,
+    });
+    return respons['status'] == 'sukses';
+  }
+
+  static Future<void> kirimAntreanProgres() async {
+    for (final p in await OfflineService.bacaAntrean()) {
+      final terkirim = await _kirimProgres(
+          p['id_pendaftaran'], p['id_pelajaran'], p['status']);
+      if (!terkirim) return;
+      await OfflineService.hapusDariAntrean((a) =>
+          a['id_pendaftaran'] == p['id_pendaftaran'] &&
+          a['id_pelajaran'] == p['id_pelajaran'] &&
+          a['status'] == p['status']);
     }
   }
 
   static Future<List<dynamic>> getProgres(int idPendaftaran) async {
-    try {
-      final uri = Uri.parse(
-          '$baseUrl/progres/get_progres.php?id_pendaftaran=$idPendaftaran');
-      final response = await http.get(uri).timeout(const Duration(seconds: 30));
-      print('DEBUG GET PROGRES: ${response.body}');
-      return _safeJsonDecode(response.body, isList: true) as List<dynamic>;
-    } catch (e) {
-      print('GET PROGRES ERROR: $e');
-      return [];
-    }
+    await kirimAntreanProgres();
+    final hasil = _sebagaiDaftar(await _getDenganSalinan(
+        'progres/get_progres.php',
+        {'id_pendaftaran': '$idPendaftaran'},
+        'progres_$idPendaftaran'));
+    return OfflineService.gabungkanAntrean(idPendaftaran, hasil);
   }
 
   static Future<Map<String, dynamic>> hapusProgres(int id) async {
@@ -584,17 +599,13 @@ class ApiService {
   }
 
   static Future<Map<String, dynamic>> resetProgres(int idPendaftaran) async {
-    try {
-      final uri = Uri.parse('$baseUrl/progres/reset_progres.php');
-      final response = await http.post(uri, body: {
-        'id_pendaftaran': idPendaftaran.toString(),
-      }).timeout(const Duration(seconds: 30));
-      print('DEBUG RESET PROGRES: ${response.body}');
-      return _safeJsonDecode(response.body) as Map<String, dynamic>;
-    } catch (e) {
-      print('RESET PROGRES ERROR: $e');
-      return {"status": "gagal", "pesan": "Gagal terhubung ke server: $e"};
+    final respons = await _post(
+        'progres/reset_progres.php', {'id_pendaftaran': '$idPendaftaran'});
+    if (respons['status'] == 'sukses') {
+      await OfflineService.hapusDariAntrean(
+          (p) => p['id_pendaftaran'] == idPendaftaran);
     }
+    return respons;
   }
 
   static Future<Map<String, dynamic>> tambahUlasan(
