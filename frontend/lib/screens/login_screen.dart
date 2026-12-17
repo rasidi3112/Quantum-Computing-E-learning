@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../services/api_service.dart';
+import '../services/session_service.dart';
 import '../widgets/custom_notification.dart';
 
 class LoginScreen extends StatefulWidget {
@@ -30,10 +31,13 @@ class _LoginScreenState extends State<LoginScreen> {
     final resp = await ApiService.login(
         _emailController.text.trim(), _passController.text);
 
+    if (!mounted) return;
     setState(() => _loading = false);
 
     if (resp['status'] == 'sukses') {
       final data = resp['data'];
+      await SessionService.simpan(data);
+      if (!mounted) return;
       Navigator.pushReplacementNamed(context, '/home', arguments: data);
     } else {
       CustomNotification.show(

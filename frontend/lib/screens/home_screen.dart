@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../services/api_service.dart';
+import '../services/session_service.dart';
 import 'course_detail_screen.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -178,8 +179,10 @@ class _HomeScreenState extends State<HomeScreen> {
                     ),
                   ),
                 ],
-                onSelected: (value) {
+                onSelected: (value) async {
                   if (value == 'logout') {
+                    await SessionService.hapus();
+                    if (!context.mounted) return;
                     Navigator.pushReplacementNamed(context, '/');
                   }
                 },

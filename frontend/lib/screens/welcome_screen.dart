@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../services/session_service.dart';
 
 class WelcomeScreen extends StatefulWidget {
   const WelcomeScreen({super.key});
@@ -12,11 +13,17 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
   void initState() {
     super.initState();
 
-    Future.delayed(const Duration(seconds: 6), () {
-      if (mounted) {
-        Navigator.pushReplacementNamed(context, '/login');
-      }
-    });
+    Future.delayed(const Duration(seconds: 6), _lanjut);
+  }
+
+  Future<void> _lanjut() async {
+    final pengguna = await SessionService.baca();
+    if (!mounted) return;
+    if (pengguna == null) {
+      Navigator.pushReplacementNamed(context, '/login');
+    } else {
+      Navigator.pushReplacementNamed(context, '/home', arguments: pengguna);
+    }
   }
 
   @override
