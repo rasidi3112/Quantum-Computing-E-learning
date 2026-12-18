@@ -81,7 +81,7 @@ class _LessonScreenState extends State<LessonScreen>
     final idKursus = int.tryParse(widget.kursus['id'].toString()) ?? 0;
     final lessons = await ApiService.getPelajaran(idKursus);
 
-    if (lessons.isNotEmpty) {
+    if (mounted && lessons.isNotEmpty) {
       setState(() {
         allLessons = List<Map<String, dynamic>>.from(lessons);
         // Find current lesson index
@@ -114,16 +114,26 @@ class _LessonScreenState extends State<LessonScreen>
 
   void _loadDetail() async {
     final id = int.tryParse(widget.pelajaran['id'].toString()) ?? 0;
-    final resp = await ApiService.getDetailPelajaran(id);
+    final hasil = await Future.wait([
+      ApiService.getDetailPelajaran(id),
+      if (widget.idPendaftaran > 0) ApiService.getProgres(widget.idPendaftaran),
+    ]);
+    if (!mounted) return;
+
+    final resp = hasil[0] as Map<String, dynamic>;
+    final progres = hasil.length > 1 ? hasil[1] as List<dynamic> : [];
 
     setState(() {
-      detail = resp;
+      // Saat offline, pakai isi pelajaran dari daftar yang sudah diunduh
+      detail = resp['konten_teks'] != null ? resp : widget.pelajaran;
+      isCompleted = progres.any((p) =>
+          p['id_pelajaran'].toString() == '$id' && p['status'] == 'selesai');
       loading = false;
     });
 
     _animationController.forward();
 
-    if (widget.idPendaftaran > 0) {
+    if (widget.idPendaftaran > 0 && !isCompleted) {
       await ApiService.updateProgres(
           widget.idPendaftaran, id, 'sedang_dipelajari');
     }
@@ -138,9 +148,8 @@ class _LessonScreenState extends State<LessonScreen>
       await ApiService.updateProgres(widget.idPendaftaran, idPel, 'selesai');
     }
 
-    setState(() => isCompleted = true);
-
     if (!mounted) return;
+    setState(() => isCompleted = true);
 
     _showCompletionDialog();
   }
