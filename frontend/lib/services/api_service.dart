@@ -716,4 +716,53 @@ class ApiService {
   static Future<Map<String, dynamic>?> verifikasiSertifikat(String kode) {
     return _getData('sertifikat/verifikasi.php', {'kode': kode});
   }
+
+  static Future<List<Map<String, dynamic>>> getBookmark(int idPengguna) {
+    return _getDaftar(
+        'bookmark/get_bookmark.php', {'id_pengguna': '$idPengguna'});
+  }
+
+  // Tanpa idPelajaran, yang ditandai adalah kursusnya
+  static Future<Map<String, dynamic>> toggleBookmark(
+      int idPengguna, int idKursus,
+      {int? idPelajaran}) {
+    return _post('bookmark/toggle_bookmark.php', {
+      'id_pengguna': '$idPengguna',
+      'id_kursus': '$idKursus',
+      if (idPelajaran != null) 'id_pelajaran': '$idPelajaran',
+    });
+  }
+
+  static Future<List<Map<String, dynamic>>> getCatatan(int idPengguna,
+      {int? idPelajaran}) {
+    return _getDaftar('catatan/get_catatan.php', {
+      'id_pengguna': '$idPengguna',
+      if (idPelajaran != null) 'id_pelajaran': '$idPelajaran',
+    });
+  }
+
+  static Future<Map<String, dynamic>> tambahCatatan(
+      int idPengguna, int idPelajaran, String isi) {
+    return _post('catatan/tambah_catatan.php', {
+      'id_pengguna': '$idPengguna',
+      'id_pelajaran': '$idPelajaran',
+      'isi': isi,
+    });
+  }
+
+  static Future<Map<String, dynamic>> updateCatatan(
+      int id, int idPengguna, String isi) {
+    return _post('catatan/update_catatan.php', {
+      'id': '$id',
+      'id_pengguna': '$idPengguna',
+      'isi': isi,
+    });
+  }
+
+  static Future<Map<String, dynamic>> hapusCatatan(int id, int idPengguna) {
+    return _post('catatan/hapus_catatan.php', {
+      'id': '$id',
+      'id_pengguna': '$idPengguna',
+    });
+  }
 }
