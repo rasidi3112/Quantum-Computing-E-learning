@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import '../services/api_service.dart';
+import '../widgets/offline_banner.dart';
 import 'home_screen.dart';
 import 'my_courses_screen.dart';
 import 'profile_screen.dart';
@@ -22,15 +24,29 @@ class _MainScreenState extends State<MainScreen> {
       GlobalKey<ProfileScreenState>();
 
   @override
+  void initState() {
+    super.initState();
+    // Kirim progres yang tersimpan saat terakhir kali offline
+    ApiService.kirimAntreanProgres();
+  }
+
+  @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: IndexedStack(
-        index: _currentIndex,
+      body: Column(
         children: [
-          HomeScreenContent(userData: widget.userData),
-          MyCoursesScreen(key: _myCoursesKey, userData: widget.userData),
-          const SimulatorScreen(),
-          ProfileScreen(key: _profileKey, userData: widget.userData),
+          Expanded(
+            child: IndexedStack(
+              index: _currentIndex,
+              children: [
+                HomeScreenContent(userData: widget.userData),
+                MyCoursesScreen(key: _myCoursesKey, userData: widget.userData),
+                const SimulatorScreen(),
+                ProfileScreen(key: _profileKey, userData: widget.userData),
+              ],
+            ),
+          ),
+          const OfflineBanner(),
         ],
       ),
       bottomNavigationBar: Container(

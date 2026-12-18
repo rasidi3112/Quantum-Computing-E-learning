@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import '../services/api_service.dart';
+import '../services/offline_service.dart';
 import '../theme/app_colors.dart';
 import '../widgets/custom_notification.dart';
+import '../widgets/offline_banner.dart';
 import '../widgets/state_view.dart';
 import 'certificate_screen.dart';
 import 'lesson_screen.dart';
@@ -31,6 +33,8 @@ class _CourseDetailScreenState extends State<CourseDetailScreen>
   // Syarat dan status sertifikat; null jika belum terdaftar atau gagal dimuat
   Map<String, dynamic>? statusSertifikat;
 
+  bool diunduh = false;
+
   int get _idKursus => parseId(widget.kursus['id']);
   int get _idPengguna =>
       parseId((widget.userData as Map<String, dynamic>?)?['id']);
@@ -41,6 +45,9 @@ class _CourseDetailScreenState extends State<CourseDetailScreen>
     _tabController = TabController(length: 2, vsync: this);
     _loadPelajaran();
     _loadUlasan();
+    OfflineService.sudahDiunduh(_idKursus).then((nilai) {
+      if (mounted) setState(() => diunduh = nilai);
+    });
   }
 
   @override
@@ -111,6 +118,21 @@ class _CourseDetailScreenState extends State<CourseDetailScreen>
     } on ApiException {
       // Bagian evaluasi disembunyikan sampai datanya tersedia
     }
+  }
+
+  Future<void> _toggleUnduhan() async {
+    if (diunduh) {
+      await OfflineService.hapusKursus(_idKursus);
+    } else {
+      await OfflineService.simpanKursus(widget.kursus, pelajaran);
+    }
+    if (!mounted) return;
+    setState(() => diunduh = !diunduh);
+    CustomNotification.show(
+        context,
+        diunduh
+            ? 'Materi tersimpan dan bisa dibuka tanpa internet'
+            : 'Unduhan dihapus');
   }
 
   Future<void> _buka(Widget layar) async {
@@ -392,6 +414,26 @@ class _CourseDetailScreenState extends State<CourseDetailScreen>
                     ),
                   ),
                   actions: [
+                    if (isEnrolled && pelajaran.isNotEmpty)
+                      Container(
+                        margin: const EdgeInsets.symmetric(vertical: 8),
+                        decoration: BoxDecoration(
+                          color: Colors.white.withOpacity(0.2),
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: IconButton(
+                          tooltip: diunduh
+                              ? 'Hapus unduhan'
+                              : 'Unduh untuk belajar offline',
+                          icon: Icon(
+                              diunduh
+                                  ? Icons.download_done_rounded
+                                  : Icons.download_rounded,
+                              color: Colors.white,
+                              size: 22),
+                          onPressed: _toggleUnduhan,
+                        ),
+                      ),
                     Container(
                       margin: const EdgeInsets.all(8),
                       decoration: BoxDecoration(
@@ -527,6 +569,7 @@ class _CourseDetailScreenState extends State<CourseDetailScreen>
               ],
               body: Column(
                 children: [
+                  const OfflineBanner(),
                   Expanded(
                     child: TabBarView(
                       controller: _tabController,
@@ -752,7 +795,9 @@ class _CourseDetailScreenState extends State<CourseDetailScreen>
                 Icon(Icons.school_outlined, size: 48, color: Colors.grey[300]),
                 const SizedBox(height: 16),
                 Text(
-                  'Belum ada materi',
+                  OfflineService.sedangOffline.value
+                      ? 'Materi kursus ini belum diunduh'
+                      : 'Belum ada materi',
                   style: TextStyle(
                     fontSize: 16,
                     color: Colors.grey[500],

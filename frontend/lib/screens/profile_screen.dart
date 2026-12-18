@@ -3,9 +3,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 import '../services/api_service.dart';
+import '../services/session_service.dart';
 import 'admin/admin_dashboard_screen.dart';
 import '../widgets/custom_notification.dart';
 import '../widgets/state_view.dart';
+import 'downloads_screen.dart';
 import 'my_certificates_screen.dart';
 
 class ProfileScreen extends StatefulWidget {
@@ -106,6 +108,7 @@ class ProfileScreenState extends State<ProfileScreen> {
 
           widget.userData['foto'] = response['foto'];
         });
+        SessionService.simpan(widget.userData);
 
         CustomNotification.show(context, 'Foto profil berhasil diperbarui');
       } else {
@@ -150,6 +153,7 @@ class ProfileScreenState extends State<ProfileScreen> {
           widget.userData['nama'] = _namaController.text.trim();
           widget.userData['email'] = _emailController.text.trim();
         });
+        SessionService.simpan(widget.userData);
 
         CustomNotification.show(context, 'Profil berhasil diperbarui!');
       } else {
@@ -193,6 +197,9 @@ class ProfileScreenState extends State<ProfileScreen> {
               try {
                 final id = int.tryParse(widget.userData['id'].toString()) ?? 0;
                 final response = await ApiService.hapusAkun(id);
+                if (response['status'] == 'sukses') {
+                  await SessionService.hapus();
+                }
 
                 if (!mounted) return;
                 Navigator.pop(context); // Close loading dialog
@@ -243,7 +250,9 @@ class ProfileScreenState extends State<ProfileScreen> {
             child: const Text('Batal'),
           ),
           ElevatedButton(
-            onPressed: () {
+            onPressed: () async {
+              await SessionService.hapus();
+              if (!context.mounted) return;
               Navigator.pushNamedAndRemoveUntil(context, '/', (route) => false);
             },
             style: ElevatedButton.styleFrom(backgroundColor: Colors.indigo),
@@ -585,6 +594,12 @@ class ProfileScreenState extends State<ProfileScreen> {
                         'Sertifikat Saya',
                         () => _buka(MyCertificatesScreen(
                             idPengguna: parseId(widget.userData['id']))),
+                      ),
+                      _buildDivider(),
+                      _buildMenuItem(
+                        Icons.download_for_offline_outlined,
+                        'Materi Offline',
+                        () => _buka(DownloadsScreen(userData: widget.userData)),
                       ),
                       _buildDivider(),
                       _buildMenuItem(
