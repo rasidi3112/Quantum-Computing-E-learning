@@ -9,6 +9,7 @@ import '../widgets/custom_notification.dart';
 import '../widgets/state_view.dart';
 import 'downloads_screen.dart';
 import 'my_certificates_screen.dart';
+import 'saved_screen.dart';
 
 class ProfileScreen extends StatefulWidget {
   final Map<String, dynamic> userData;
@@ -594,6 +595,12 @@ class ProfileScreenState extends State<ProfileScreen> {
                         'Sertifikat Saya',
                         () => _buka(MyCertificatesScreen(
                             idPengguna: parseId(widget.userData['id']))),
+                      ),
+                      _buildDivider(),
+                      _buildMenuItem(
+                        Icons.bookmark_border_rounded,
+                        'Bookmark & Catatan',
+                        () => _buka(SavedScreen(userData: widget.userData)),
                       ),
                       _buildDivider(),
                       _buildMenuItem(

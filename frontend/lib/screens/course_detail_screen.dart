@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../services/api_service.dart';
 import '../services/offline_service.dart';
 import '../theme/app_colors.dart';
+import '../widgets/bookmark_button.dart';
 import '../widgets/custom_notification.dart';
 import '../widgets/offline_banner.dart';
 import '../widgets/state_view.dart';
@@ -440,11 +441,8 @@ class _CourseDetailScreenState extends State<CourseDetailScreen>
                         color: Colors.white.withOpacity(0.2),
                         borderRadius: BorderRadius.circular(12),
                       ),
-                      child: IconButton(
-                        icon: const Icon(Icons.bookmark_border,
-                            color: Colors.white, size: 22),
-                        onPressed: () {},
-                      ),
+                      child: BookmarkButton(
+                          idPengguna: _idPengguna, idKursus: _idKursus),
                     ),
                   ],
                   flexibleSpace: FlexibleSpaceBar(

@@ -3,6 +3,9 @@ import 'package:flutter/services.dart';
 import 'package:flutter_markdown/flutter_markdown.dart';
 import 'package:flutter_math_fork/flutter_math.dart';
 import '../services/api_service.dart';
+import '../widgets/bookmark_button.dart';
+import '../widgets/notes_sheet.dart';
+import '../widgets/state_view.dart';
 
 class LessonScreen extends StatefulWidget {
   final Map<String, dynamic> pelajaran;
@@ -39,6 +42,10 @@ class _LessonScreenState extends State<LessonScreen>
   // Theme colors
   final Color _primaryColor = const Color(0xFF6366F1);
   final Color _secondaryColor = const Color(0xFF8B5CF6);
+
+  int get _idPengguna =>
+      parseId((widget.userData as Map<String, dynamic>?)?['id']);
+  int get _idPelajaran => parseId(widget.pelajaran['id']);
 
   @override
   void initState() {
@@ -355,21 +362,16 @@ class _LessonScreenState extends State<LessonScreen>
                         ),
                         actions: [
                           IconButton(
-                            icon: Container(
-                              padding: const EdgeInsets.all(8),
-                              decoration: BoxDecoration(
-                                color: Colors.white.withOpacity(0.2),
-                                borderRadius: BorderRadius.circular(12),
-                              ),
-                              child: Icon(
-                                isCompleted
-                                    ? Icons.check_circle
-                                    : Icons.bookmark_border,
-                                size: 20,
-                                color: Colors.white,
-                              ),
-                            ),
-                            onPressed: () {},
+                            tooltip: 'Catatan pelajaran',
+                            icon: const Icon(Icons.edit_note_rounded,
+                                size: 26, color: Colors.white),
+                            onPressed: () => NotesSheet.buka(
+                                context, _idPengguna, _idPelajaran),
+                          ),
+                          BookmarkButton(
+                            idPengguna: _idPengguna,
+                            idKursus: parseId(widget.kursus['id']),
+                            idPelajaran: _idPelajaran,
                           ),
                           const SizedBox(width: 8),
                         ],
