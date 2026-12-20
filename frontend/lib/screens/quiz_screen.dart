@@ -210,11 +210,17 @@ class _QuizScreenState extends State<QuizScreen> {
 
     return Column(
       children: [
-        LinearProgressIndicator(
-          value: (_indeks + 1) / _soal.length,
-          minHeight: 4,
-          backgroundColor: AppColors.border,
-          valueColor: const AlwaysStoppedAnimation(AppColors.primary),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 20, 20, 0),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(4),
+            child: LinearProgressIndicator(
+              value: (_indeks + 1) / _soal.length,
+              minHeight: 6,
+              backgroundColor: AppColors.border,
+              valueColor: const AlwaysStoppedAnimation(AppColors.primary),
+            ),
+          ),
         ),
         Expanded(
           child: ListView(
