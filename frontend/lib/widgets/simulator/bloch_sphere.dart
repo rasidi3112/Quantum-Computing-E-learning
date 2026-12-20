@@ -103,9 +103,9 @@ class _BlochPainter extends CustomPainter {
       canvas.drawLine(_proyeksi(-s[0], -s[1], -s[2], pusat, r),
           _proyeksi(s[0], s[1], s[2], pusat, r), garis);
       _tulis(canvas, nama[i],
-          _proyeksi(s[0] * 1.2, s[1] * 1.2, s[2] * 1.2, pusat, r));
+          _posisiLabel(_proyeksi(s[0], s[1], s[2], pusat, r), pusat));
     }
-    _tulis(canvas, '|1⟩', _proyeksi(0, 0, -1.2, pusat, r));
+    _tulis(canvas, '|1⟩', _posisiLabel(_proyeksi(0, 0, -1, pusat, r), pusat));
 
     final ujung = _proyeksi(vektor.x, vektor.y, vektor.z, pusat, r);
     canvas.drawLine(
@@ -118,6 +118,12 @@ class _BlochPainter extends CustomPainter {
     );
     canvas.drawCircle(ujung, 6, Paint()..color = Colors.white);
     canvas.drawCircle(ujung, 5, Paint()..color = AppColors.primary);
+  }
+
+  // Jarak tetap dari ujung sumbu agar label tidak tertutup ujung panah
+  Offset _posisiLabel(Offset ujung, Offset pusat) {
+    final arah = ujung - pusat;
+    return ujung + arah / arah.distance * 15;
   }
 
   void _tulis(Canvas canvas, String teks, Offset posisi) {
