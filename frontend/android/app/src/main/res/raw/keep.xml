@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Ikon ini dipanggil dari Dart, sehingga perlu dikecualikan dari penyusutan resource -->
+<resources xmlns:tools="http://schemas.android.com/tools"
+    tools:keep="@drawable/ic_notifikasi" />
