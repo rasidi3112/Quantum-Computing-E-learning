@@ -3,13 +3,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 import '../services/api_service.dart';
+import '../services/reminder_service.dart';
 import '../services/session_service.dart';
 import 'admin/admin_dashboard_screen.dart';
 import '../widgets/custom_notification.dart';
 import '../widgets/state_view.dart';
 import 'downloads_screen.dart';
 import 'my_certificates_screen.dart';
+import 'quiz_history_screen.dart';
 import 'saved_screen.dart';
+import 'settings_screen.dart';
 
 class ProfileScreen extends StatefulWidget {
   final Map<String, dynamic> userData;
@@ -200,6 +203,7 @@ class ProfileScreenState extends State<ProfileScreen> {
                 final response = await ApiService.hapusAkun(id);
                 if (response['status'] == 'sukses') {
                   await SessionService.hapus();
+                  await ReminderService.matikan();
                 }
 
                 if (!mounted) return;
@@ -598,6 +602,13 @@ class ProfileScreenState extends State<ProfileScreen> {
                       ),
                       _buildDivider(),
                       _buildMenuItem(
+                        Icons.quiz_outlined,
+                        'Riwayat Quiz',
+                        () => _buka(QuizHistoryScreen(
+                            idPengguna: parseId(widget.userData['id']))),
+                      ),
+                      _buildDivider(),
+                      _buildMenuItem(
                         Icons.bookmark_border_rounded,
                         'Bookmark & Catatan',
                         () => _buka(SavedScreen(userData: widget.userData)),
@@ -609,8 +620,8 @@ class ProfileScreenState extends State<ProfileScreen> {
                         () => _buka(DownloadsScreen(userData: widget.userData)),
                       ),
                       _buildDivider(),
-                      _buildMenuItem(
-                          Icons.settings_outlined, 'Pengaturan', () {}),
+                      _buildMenuItem(Icons.settings_outlined, 'Pengaturan',
+                          () => _buka(const SettingsScreen())),
                       _buildDivider(),
                       _buildMenuItem(
                           Icons.help_outline, 'Bantuan & Support', () {}),
