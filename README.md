@@ -2,10 +2,6 @@
 
 A full-stack mobile e-learning application focused on Quantum Computing education. Built as a final project for Programming III course, Semester 3, Faculty of Engineering Computer Science University Of Bumigora
 
-## Project Overview
-
-This project implements a complete e-learning platform that delivers educational content about Quantum Computing concepts. The system features user authentication, course management, lesson tracking, progress monitoring, and user reviews.
-
 ## Technology Stack
 
 | Layer | Technology |
@@ -17,201 +13,107 @@ This project implements a complete e-learning platform that delivers educational
 
 ## Database Schema
 
-The application uses a relational database with 8 interconnected tables:
-
 | Table | Description |
 |-------|-------------|
-| `pengguna` | User accounts and authentication data |
-| `kursus` | Course information including title, description, and metadata |
-| `kategori` | Course categories (Beginner, Intermediate, Advanced) |
-| `kursus_kategori` | Many-to-many relationship between courses and categories |
-| `pelajaran` | Individual lessons within each course |
-| `pendaftaran` | User enrollment records |
-| `progres` | Lesson completion tracking per user |
-| `ulasan` | User reviews and ratings for courses |
+| `pengguna` | User accounts |
+| `kursus`, `kategori`, `kursus_kategori` | Courses and their categories |
+| `pelajaran` | Lessons within each course |
+| `pendaftaran`, `progres` | Enrollments and lesson completion |
+| `ulasan` | Course ratings and reviews |
+| `quiz`, `soal_quiz`, `hasil_quiz` | Quizzes, questions and attempts |
+| `sertifikat` | Issued certificates |
+| `bookmark`, `catatan` | Saved items and lesson notes |
 
 ## Features
 
-### Authentication
-- User registration with email validation
-- Secure login with password hashing
-- Session management
-
-### Course Management
-- Browse courses by category
-- View detailed course information
-- Course thumbnails and theme colors
-
-### Learning System
-- Sequential lesson navigation
-- Markdown content rendering
-- Mathematical equation support (LaTeX)
-- Progress tracking per lesson
-
-### User Features
-- Enroll and unenroll from courses
-- Track learning progress
-- Submit and manage course reviews
-- Profile management with photo upload
-- Reset progress functionality
-- Account deletion
+| Feature | Description |
+|---------|-------------|
+| Courses and lessons | Browse by category, enroll, read Markdown and LaTeX lessons, track progress, write reviews |
+| Quiz and evaluation | Graded on the server, with answer review and attempt history |
+| Quantum simulator | Build circuits of up to 4 qubits and see probabilities, measurements, Bloch spheres and amplitudes |
+| Certificate of completion | Issued after all lessons are done and the quiz is passed, with PDF export and a verification code |
+| Bookmarks and notes | Save courses and lessons, and write private notes per lesson |
+| Offline learning | Download enrolled courses; progress made offline is sent once the connection returns |
+| Study reminder | Daily local notification at a chosen time |
+| Accounts | Registration, login, profile photo, account deletion, and an admin panel for course content |
 
 ## Project Structure
 
 ```
 elearning_qc_api/
 ├── backend/
-│   ├── auth/           # Login and registration endpoints
-│   ├── config/         # Database configuration
-│   ├── kategori/       # Category CRUD operations
-│   ├── kursus/         # Course CRUD operations
-│   ├── pelajaran/      # Lesson CRUD operations
-│   ├── pendaftaran/    # Enrollment management
-│   ├── pengguna/       # User profile management
-│   ├── progres/        # Progress tracking
-│   ├── ulasan/         # Review management
-│   ├── sql/            # Database setup scripts
-│   └── uploads/        # User uploaded files
+│   ├── auth/ kategori/ kursus/ pelajaran/ pendaftaran/
+│   ├── pengguna/ progres/ ulasan/
+│   ├── quiz/ sertifikat/ bookmark/ catatan/
+│   ├── config/         # Database connection and shared request handling
+│   └── sql/            # Database setup scripts
 └── frontend/
-    └── lib/
-        ├── screens/    # UI screens
-        ├── services/   # API service layer
-        └── main.dart   # Application entry point
+    ├── lib/
+    │   ├── screens/    # UI screens
+    │   ├── services/   # API, offline storage, reminders, PDF
+    │   ├── simulator/  # Quantum circuit engine
+    │   └── widgets/    # Reusable components
+    └── test/
 ```
 
 ## API Endpoints
 
-### Authentication
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| POST | `/auth/login.php` | User login |
-| POST | `/auth/register.php` | User registration |
+Requests that change data use POST; the rest use GET.
 
-### Courses
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| GET | `/kursus/get_kursus.php` | Get all courses |
-| GET | `/kursus/get_detail_kursus.php` | Get course details |
-| GET | `/kursus/get_kursus_by_kategori.php` | Filter courses by category |
-| POST | `/kursus/tambah_kursus.php` | Add new course |
-| PUT | `/kursus/edit_kursus.php` | Update course |
-| DELETE | `/kursus/hapus_kursus.php` | Delete course |
-
-### Lessons
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| GET | `/pelajaran/get_pelajaran.php` | Get lessons for a course |
-| GET | `/pelajaran/get_detail_pelajaran.php` | Get lesson content |
-| POST | `/pelajaran/tambah_pelajaran.php` | Add new lesson |
-| PUT | `/pelajaran/edit_pelajaran.php` | Update lesson |
-| DELETE | `/pelajaran/hapus_pelajaran.php` | Delete lesson |
-
-### Enrollment
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| POST | `/pendaftaran/daftar.php` | Enroll in course |
-| POST | `/pendaftaran/batal_daftar.php` | Cancel enrollment |
-| GET | `/pendaftaran/get_kursus_user.php` | Get enrolled courses |
-| GET | `/pendaftaran/cek_status.php` | Check enrollment status |
-
-### Progress
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| POST | `/progres/update_progres.php` | Update lesson progress |
-| GET | `/progres/get_progres.php` | Get user progress |
-| POST | `/progres/reset_progres.php` | Reset course progress |
-
-### Reviews
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| POST | `/ulasan/tambah_ulasan.php` | Submit review |
-| GET | `/ulasan/get_ulasan.php` | Get course reviews |
-| PUT | `/ulasan/edit_ulasan.php` | Update review |
-| DELETE | `/ulasan/hapus_ulasan.php` | Delete review |
-
-### User Profile
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| PUT | `/pengguna/update_profil.php` | Update profile |
-| POST | `/pengguna/upload_foto.php` | Upload profile photo |
-| DELETE | `/pengguna/hapus_akun.php` | Delete account |
-
-## Prerequisites
-
-- XAMPP (Apache + MySQL)
-- Flutter SDK (>=2.18.0)
-- PHP 7.4 or higher
-- MySQL 5.7 or higher
+| Folder | Endpoints |
+|--------|-----------|
+| `/auth` | `login.php`, `register.php` |
+| `/kategori` | `get_kategori.php`, `tambah_kategori.php`, `update_kategori.php`, `hapus_kategori.php` |
+| `/kursus` | `get_kursus.php`, `get_detail_kursus.php`, `get_kursus_by_kategori.php`, `tambah_kursus.php`, `update_kursus.php`, `hapus_kursus.php` |
+| `/pelajaran` | `get_pelajaran.php`, `get_detail_pelajaran.php`, `tambah_pelajaran.php`, `update_pelajaran.php`, `hapus_pelajaran.php` |
+| `/pendaftaran` | `daftar.php`, `batal_daftar.php`, `cek_status.php`, `get_pendaftaran.php` |
+| `/progres` | `get_progres.php`, `update_progres.php`, `reset_progres.php`, `hapus_progres.php` |
+| `/ulasan` | `get_ulasan.php`, `tambah_ulasan.php`, `update_ulasan.php`, `hapus_ulasan.php` |
+| `/pengguna` | `get_statistik.php`, `update_profil.php`, `upload_foto.php`, `hapus_akun.php` |
+| `/quiz` | `get_quiz.php`, `submit_quiz.php`, `get_riwayat.php` |
+| `/sertifikat` | `cek_sertifikat.php`, `klaim_sertifikat.php`, `get_sertifikat.php`, `verifikasi.php` |
+| `/bookmark` | `get_bookmark.php`, `toggle_bookmark.php` |
+| `/catatan` | `get_catatan.php`, `tambah_catatan.php`, `update_catatan.php`, `hapus_catatan.php` |
 
 ## Installation
 
+Requires XAMPP (PHP 7.4+, MySQL 5.7+ or MariaDB) and Flutter 3.32 or newer.
+
 ### Backend Setup
 
-1. Clone this repository to your XAMPP htdocs directory:
+1. Clone this repository to your XAMPP htdocs directory, then start Apache and MySQL:
    ```bash
-   cd /path/to/xampp/htdocs
-   git clone https://github.com/rasidi3112/Quantum-Computing-E-learning-.git elearning_qc_api
+   git clone https://github.com/rasidi3112/Quantum-Computing-E-learning.git elearning_qc_api
    ```
 
-2. Start Apache and MySQL services in XAMPP.
-
-3. Create the database by executing the SQL scripts in order:
+2. From the `elearning_qc_api` folder, run the SQL scripts in order in the MySQL CLI or phpMyAdmin:
    ```sql
-   -- Run in phpMyAdmin or MySQL CLI
    source backend/sql/database_setup.sql
    source backend/sql/001_insert_kategori.sql
    source backend/sql/002_sync_kursus_kategori.sql
    source backend/sql/003_insert_kursus_quantum.sql
+   source backend/sql/004_fitur_pembelajaran.sql
+   source backend/sql/005_soal_quiz.sql
    ```
+   Already have the database? Run only `004` and `005`.
 
-4. Configure database connection in `backend/config/database.php`:
-   ```php
-   $host = 'localhost';
-   $dbname = 'elearning_qc';
-   $username = 'root';
-   $password = '';
-   ```
+3. Adjust the connection in `backend/config/database.php` if your MySQL user is not `root` without a password.
 
 ### Frontend Setup
 
-1. Navigate to the frontend directory:
-   ```bash
-   cd elearning_qc_api/frontend
-   ```
+```bash
+cd elearning_qc_api/frontend
+flutter pub get
+flutter run
+```
 
-2. Install dependencies:
-   ```bash
-   flutter pub get
-   ```
+On a physical device, point the app to your computer's IP address:
 
-3. Update the API base URL in `lib/services/api_service.dart` to match your server configuration.
+```bash
+flutter run --dart-define=API_BASE_URL=http://192.168.1.5/elearning_qc_api/backend
+```
 
-4. Run the application:
-   ```bash
-   flutter run
-   ```
-
-## CRUD Operations Summary
-
-Full Create, Read, Update, Delete operations are implemented for all major entities:
-
-| Entity | Create | Read | Update | Delete |
-|--------|--------|------|--------|--------|
-| Users | Yes | Yes | Yes | Yes |
-| Courses | Yes | Yes | Yes | Yes |
-| Categories | Yes | Yes | Yes | Yes |
-| Lessons | Yes | Yes | Yes | Yes |
-| Enrollments | Yes | Yes | - | Yes |
-| Progress | Yes | Yes | Yes | Yes |
-| Reviews | Yes | Yes | Yes | Yes |
-
-## Dependencies
-
-### Flutter Packages
-- `http` - HTTP client for API requests
-- `flutter_markdown` - Markdown content rendering
-- `flutter_math_fork` - LaTeX mathematical equation rendering
-- `image_picker` - Profile photo selection
+Run the tests with `flutter test`.
 
 ## Screenshots
 
@@ -231,15 +133,9 @@ Full Create, Read, Update, Delete operations are implemented for all major entit
 
 ## Course Requirements Compliance
 
-This project fulfills the following academic requirements:
-
-- Minimum 7 database tables (implemented: 8 tables)
-- Complete CRUD operations for all entities
-- User authentication system
-- Mobile application with Flutter
-- Backend API with PHP
-- MySQL database integration
-
+- 14 database tables (minimum 7)
+- Complete CRUD operations and user authentication
+- Flutter mobile app, PHP API and MySQL database
 
 ---
 
